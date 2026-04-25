@@ -1,0 +1,13 @@
+# Compiled JavaScript
+dist/
+out/
+*.js
+# Except for config files if you have any (rare)
+!jest.config.js
+
+# Dependencies
+node_modules/
+
+# OS files
+.DS_Store
+Thumbs.db
