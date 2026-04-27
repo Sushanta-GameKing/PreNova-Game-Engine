@@ -1,11 +1,11 @@
 import { Vector2d } from "../math/vector2d.js";
 export abstract class entityBase{
     constructor(
-        position:Vector2d = Vector2d.zero(), 
-        velocity:Vector2d = Vector2d.zero(),
-        mass:number = 1
+        public position:Vector2d = Vector2d.zero(), 
+        public velocity:Vector2d = Vector2d.zero(),
+        public mass:number = 1
     ){}
     abstract update(deltaTime:number): void;
-    abstract draw(ctx:HTMLCanvasElement): void;
+    abstract draw(ctx:CanvasRenderingContext2D): void;
     abstract colidesWith(other:entityBase): Boolean;
 }
