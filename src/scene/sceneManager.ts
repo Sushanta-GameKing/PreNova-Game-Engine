@@ -1,4 +1,5 @@
 import { Scene } from "./scene.js";
+import type { InputStateType } from "../input/types.js";
 export interface sceneConfig{
     name : string,
     scene: Scene
@@ -51,8 +52,8 @@ export class SceneManager{
         }
     }
 
-    update(dt:number): void {
-        if (this.currentScene) this.currentScene.update(dt);
+    update(dt:number, inputState: InputStateType): void {
+        if (this.currentScene) this.currentScene.update(dt, inputState);
     }
 
     render(ctx:CanvasRenderingContext2D): void {

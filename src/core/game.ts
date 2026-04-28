@@ -52,10 +52,10 @@ export abstract class Game{
         this.lastTime = timeStamp;
 
         this.gameInput.update();
-        
+
         if (this.running && !this.paused){
             this.gameBoard.clear();
-            this.sceneManager.update(dt);
+            this.sceneManager.update(dt,this.gameInput.inputState);
             this.sceneManager.render(this.gameBoard.ctx);
         }
         if (this.running){
