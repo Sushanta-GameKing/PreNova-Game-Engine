@@ -3,6 +3,7 @@ import { Vector2d } from "../math/vector2d.js";
 import { Board } from "./board.js";
 import { Scene } from "../scene/scene.js";
 import { SceneManager} from "../scene/sceneManager.js";
+import { Input } from "../input/input.js";
 import type { sceneConfig } from "../scene/sceneManager.js";
 
 export interface gameConfig{
@@ -14,6 +15,7 @@ export abstract class Game{
     readonly gameBoard : Board;
     public sceneManager : SceneManager = new SceneManager();
 
+    protected gameInput: Input;
     protected running: boolean = false;
     protected paused: boolean = false;
 
@@ -30,6 +32,8 @@ export abstract class Game{
             this.sceneManager.addScene(s.name,s.scene);
         });
         this.sceneManager.changeScene(config.scenes[0]!.name);
+
+        this.gameInput = new Input(this.gameBoard.canvas);
     }
 
     abstract init(): void;
@@ -43,9 +47,12 @@ export abstract class Game{
         this.lastTime = performance.now();
         requestAnimationFrame(this.nextFrame.bind(this));
     }
-    private nextFrame(timeStamp: number):void{
+    protected nextFrame(timeStamp: number):void{
         const dt = (timeStamp - this.lastTime) / 1000;
         this.lastTime = timeStamp;
+
+        this.gameInput.update();
+        
         if (this.running && !this.paused){
             this.gameBoard.clear();
             this.sceneManager.update(dt);
