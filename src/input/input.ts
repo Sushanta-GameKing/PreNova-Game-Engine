@@ -1,15 +1,7 @@
 import { Vector2d } from "../math/vector2d.js";
 import { Delegate } from "./delegate.js";
 import { Event } from "./event.js";
-
-interface mouseState{
-    position : Vector2d,
-    startPosition: Vector2d,
-    press : boolean,
-    hold : boolean,
-    draging : boolean,
-    release : boolean, 
-}
+import type { mouseState } from "./types.js";
 
 export class Input{
     public readonly keys: Map<string,"click"|"hold"|"release"|null> = new Map();
