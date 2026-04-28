@@ -1,12 +1,10 @@
 import { Vector2d } from "../math/vector2d.js";
 import { Delegate } from "./delegate.js";
 import { Event } from "./event.js";
-import type { mouseState } from "./types.js";
+import { InputState } from "./inputstate.js";
 
 export class Input{
-    public readonly keys: Map<string,"click"|"hold"|"release"|null> = new Map();
-    public readonly mouse: mouseState;
-
+    public inputState = InputState;
     public onMouseDown:Event = new Event();
     public onMouseUp:Event = new Event();
     public onClick:Event = new Event();
@@ -17,14 +15,6 @@ export class Input{
     public onKeyRelease: Event = new Event();
 
     constructor (public canvas:HTMLCanvasElement){
-        this.mouse = {
-            position : Vector2d.zero(),
-            startPosition: Vector2d.zero(),
-            press : false,
-            hold : false,
-            draging : false,
-            release : false, 
-        }
         this.init();
     }
 
@@ -34,69 +24,86 @@ export class Input{
     }
 
     private init(): void {
+        //to prevent from opeing the right click menue
+        this.canvas.addEventListener('contextmenu', e => e.preventDefault())
+
         this.canvas.addEventListener('mousedown', (e) => {
-            this.mouse.press = true;
-            this.mouse.release = false;
-            this.mouse.position = this.getMousePosition(e);
+            if (e.button === 0) this.inputState.mouse.left = true;
+            if (e.button === 1) this.inputState.mouse.middle = true;
+            if (e.button === 2) this.inputState.mouse.right = true;
             
-            this.onMouseDown.invoke(this.mouse.position);
-            this.mouse.startPosition = this.mouse.position;
+            this.inputState.mouse.position = this.getMousePosition(e);
+            
+            this.onMouseDown.invoke(this.inputState.mouse);
+            this.inputState.mouse.startPosition = this.inputState.mouse.position;
         });
 
-        window.addEventListener('mousemove', e =>{
-            this.mouse.position = this.getMousePosition(e);
-            if (this.mouse.press){
-                this.mouse.draging = true;
+        window.addEventListener('mousemove', (e) =>{
+            const mouse = this.inputState.mouse;
+
+            mouse.position = this.getMousePosition(e);
+            mouse.startPosition = mouse.position.copy();
+
+            if (this.inputState.mouse.isClicked()){
+                this.inputState.mouse.draging = true;
                 this.onDrag.invoke(
                     {
-                        startPosition : this.mouse.startPosition,
-                        finalPosition : this.mouse.position
+                        startPosition : this.inputState.mouse.startPosition,
+                        finalPosition : this.inputState.mouse.position
                     }
                 )
             }
         });
 
-        window.addEventListener('mouseup', e => {
-            if (!this.mouse.press) return;
+        window.addEventListener('mouseup', (e) => {
+            const mouse = this.inputState.mouse
+            mouse.position = this.getMousePosition(e);
 
-            this.mouse.press = this.mouse.hold = this.mouse.draging = false;
-            this.mouse.release = true;
+            if (e.button === 0) mouse.left = false;
+            if (e.button === 1) mouse.middle = false;
+            if (e.button === 2) mouse.right = false;
 
-            this.onMouseUp.invoke(this.mouse.position);
-            this.onClick.invoke(this.mouse.position);
+            if (!mouse.draging){
+                this.onClick.invoke(this.inputState.mouse);
+            }
+            if (!mouse.isAnyPressed()) {
+                mouse.draging = false;
+            }
+
+            this.onMouseUp.invoke(this.inputState.mouse);
+            
         });
         
-        window.addEventListener('keydown', e => {
-            const currentState = this.keys.get(e.code);
-
-            if (!currentState) {
-                this.keys.set(e.code, "click");
-
-                this.onKeyPress.invoke(e.code); 
-            } 
-            else if (currentState === "click") {
-                this.keys.set(e.code, "hold");
+        window.addEventListener('keydown', (e) => {
+            if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code)) {
+                e.preventDefault();
             }
-            if (this.keys.get(e.code) === "hold") {
-                this.onKeyHold.invoke(e.code);    
+            this.inputState.key.keys[e.code] = true;
+
+            if(!this.inputState.key.prevKeys[e.code]){
+                this.onKeyPress.invoke(e.code);
             }
         });
 
-        window.addEventListener('keyup', e =>{
-            this.keys.set(e.code, "release");
-            
-            // Invoke your release event
+        window.addEventListener('keyup', (e) =>{
+            this.inputState.key.keys[e.code] = false;
             this.onKeyRelease.invoke(e.code);
         });
     }
+
     public update(): void {
-        for (const [code, state] of this.keys) {
-            if (state === "release") {
-                this.keys.set(code,null);
-            }
-            if (state === "click") {
-                this.keys.set(code, "hold");
-            }
+        const key = this.inputState.key;
+        const mouse = this.inputState.mouse;
+
+        key.modifiers.shift = !!(key.keys['ShiftLeft'] || key.keys['ShiftRight']);
+        key.modifiers.ctrl  = !!(key.keys['ControlLeft'] || key.keys['ControlRight']);
+        key.modifiers.alt   = !!(key.keys['AltLeft'] || key.keys['AltRight']);
+        key.modifiers.meta  = !!(key.keys['MetaLeft'] || key.keys['MetaRight']);
+
+        for (const event in this.inputState.events) {
+            this.inputState.events[event] = false;
         }
+
+        key.prevKeys = { ...key.keys };
     }
 }
