@@ -7,6 +7,10 @@ export interface mouseState{
     right : boolean,
     middle : boolean,
     draging : boolean,
+    isClicked : () => boolean,
+    isPressed : (button: "left" | "right" | "middle") => boolean,
+    isAnyPressed: () => boolean,
+    hasMoved:  () => boolean,
 }
 
 export type keyState = Record<string,boolean>;
@@ -19,8 +23,15 @@ export interface modifiersState {
 }
 export interface InputStateType{
     mouse : mouseState;
-    key : keyState;
-    modifiers: modifiersState,
+    key : {
+        keys : keyState,
+        modifiers: modifiersState,
+        prevKeys : keyState,
+        isPressed : (key: string)=> boolean;
+        isJustPressed : (key: string)=> boolean;
+        isJustReleased : (key: string)=> boolean;
+        isAnyPressed : ()=> boolean;
+    };
     events : eventState
 }
 
@@ -32,13 +43,48 @@ export const InputState : InputStateType = {
         right : false,
         middle : false,
         draging : false,
+        isClicked(): boolean {
+            return this.left || this.right || this.middle;
+        },
+
+        isPressed(button: "left" | "right" | "middle"): boolean {
+            return this[button];
+        },
+
+        isAnyPressed(): boolean {
+            return this.left || this.right || this.middle;
+        },
+
+        hasMoved(): boolean {
+            return !this.position.equals(this.startPosition);
+        },
     },
-    key : {},
-    modifiers : {
-        shift : false,
-        ctrl : false,
-        alt: false,
-        meta: false,
+    key : {
+        keys : {},
+        modifiers : {
+            shift : false,
+            ctrl : false,
+            alt: false,
+            meta: false,
+        },
+        prevKeys : {},
+
+        isPressed(key: string): boolean {
+            return !!this.keys[key];
+        },
+
+        isJustPressed(key: string): boolean {
+            return !!this.keys[key] && !this.prevKeys[key];
+        },
+
+        isJustReleased(key: string): boolean {
+            return !this.keys[key] && !!this.prevKeys[key];
+        },
+
+        isAnyPressed(): boolean {
+            return Object.values(this.keys).some(v => v);
+        },
     },
+    
     events : {},
 }
